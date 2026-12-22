@@ -229,3 +229,11 @@ MIT License — see [LICENSE](LICENSE) for details.
 - Inspired by the need for automated AI agent security auditing
 - Built for the Goal Cup 168-hour hackathon
 - Uses only Python standard library for maximum portability
+## Windows HTTPS Setup
+
+If `agentguard scan` reports an SSL certificate error on Windows, run:
+
+```powershell
+pip install certifi
+$env:SSL_CERT_FILE = python -c "import certifi; print(certifi.where())"
+```
