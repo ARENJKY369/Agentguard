@@ -18,7 +18,12 @@ from .discover import (
     ParseError,
 )
 from .auditor import Auditor, AuditResult, create_auditor
-from .exceptions import AgentGuardError
+from .scanner import (
+    discover_and_scan,
+    create_profile_from_scan,
+    ScanResult,
+)
+from .exceptions import AgentGuardError, ScanError
 
 
 def create_parser() -> argparse.ArgumentParser:
@@ -307,12 +312,9 @@ def run_scan(args: argparse.Namespace) -> int:
     target = args.target
 
     try:
-        # Determine if target is URL or domain
-        if target.startswith(("http://", "https://")):
-            profile = discover_from_url(target)
-        else:
-            profile = discover_from_domain(target)
-    except (DiscoveryError, ParseError) as e:
+        # Discover manifest and scan endpoints live
+        profile, scan_results = discover_and_scan(target)
+    except (DiscoveryError, ParseError, ScanError) as e:
         print(f"Error: {e}", file=sys.stderr)
         return 1
 
@@ -324,14 +326,24 @@ def run_scan(args: argparse.Namespace) -> int:
     if args.severity:
         min_severity = Severity(args.severity)
 
+    # Enhance profile with live scan data
+    enhanced_profile = create_profile_from_scan(profile, scan_results)
+    
     auditor = create_auditor()
-    result = auditor.audit(profile, rule_ids=rule_ids)
+    result = auditor.audit(enhanced_profile, rule_ids=rule_ids)
 
     filtered_findings = filter_findings(result.findings, min_severity)
+
+    # Prepare scan info for output
+    scan_summary = []
+    for scan in scan_results:
+        status = "✓" if scan.success else "✗"
+        scan_summary.append(f"  {status} {scan.url} -> {scan.status_code or scan.error}")
 
     if args.json:
         data = result.to_dict()
         data["findings"] = [f.to_dict() for f in filtered_findings]
+        data["scan_results"] = [s.to_dict() for s in scan_results]
         write_json_output(data)
     elif args.sarif:
         filtered_result = AuditResult(
@@ -354,9 +366,13 @@ def run_scan(args: argparse.Namespace) -> int:
         )
         write_html_report(filtered_result, args.html)
     else:
-        print(f"Agent: {profile.name} ({profile.agent_id}) v{profile.version}")
-        print(f"Source: {profile.source_type.value} - {profile.source_uri}")
+        print(f"Agent: {enhanced_profile.name} ({enhanced_profile.agent_id}) v{enhanced_profile.version}")
+        print(f"Source: {enhanced_profile.source_type.value} - {enhanced_profile.source_uri}")
         print(f"Rules run: {result.rules_run} | Passed: {result.rules_passed} | Failed: {result.rules_failed}")
+        print()
+        print("Live Scan Results:")
+        for line in scan_summary:
+            print(line)
         print()
         print(format_findings_text(filtered_findings, args.verbose))
 

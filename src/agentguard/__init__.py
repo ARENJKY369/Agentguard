@@ -26,6 +26,14 @@ from .exceptions import (
     ReportError,
 )
 
+from .scanner import (
+    ScanResult,
+    scan_endpoint,
+    scan_agent_endpoints,
+    discover_and_scan,
+    create_profile_from_scan,
+)
+
 __all__ = [
     "AgentProfile",
     "OperatorInfo",
@@ -43,4 +51,9 @@ __all__ = [
     "AuditError",
     "ScanError",
     "ReportError",
+    "ScanResult",
+    "scan_endpoint",
+    "scan_agent_endpoints",
+    "discover_and_scan",
+    "create_profile_from_scan",
 ]
