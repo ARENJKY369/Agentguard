@@ -304,6 +304,31 @@ def check_prompt_injection(profile: AgentProfile) -> List[Finding]:
 
 
 # ============================================================================
+# AG-009: Missing Endpoints Declaration
+# ============================================================================
+def check_missing_endpoints(profile: AgentProfile) -> List[Finding]:
+    """AG-009: Agent must declare at least one endpoint."""
+    findings = []
+    if not profile.endpoints:
+        findings.append(Finding(
+            rule_id="AG-009",
+            rule_name="Missing Endpoints Declaration",
+            severity=Severity.HIGH,
+            message="Agent declares no endpoints - cannot verify TLS, auth, or network security posture",
+            evidence={
+                "endpoints_count": 0,
+            },
+            remediation="Add at least one endpoint to the manifest with url, transport, and auth_schemes fields.",
+            references=[
+                "https://owasp.org/www-project-top-ten/2021/A05_2021-Security_Misconfiguration",
+            ],
+            target=profile.source_uri,
+            location="endpoints",
+        ))
+    return findings
+
+
+# ============================================================================
 # Rule Registry
 # ============================================================================
 INITIAL_RULES = [
@@ -411,6 +436,18 @@ INITIAL_RULES = [
             "https://cheatsheetseries.owasp.org/cheatsheets/LLM_Prompt_Injection_Cheat_Sheet.html",
         ],
         tags=["injection", "prompt-injection", "llm-security"],
+    ),
+    Rule(
+        id="AG-009",
+        name="Missing Endpoints Declaration",
+        severity=Severity.HIGH,
+        description="Agent must declare at least one endpoint for security verification",
+        check=check_missing_endpoints,
+        remediation="Add at least one endpoint to the manifest with url, transport, and auth_schemes fields.",
+        references=[
+            "https://owasp.org/www-project-top-ten/2021/A05_2021-Security_Misconfiguration",
+        ],
+        tags=["endpoints", "configuration", "governance"],
     ),
 ]
 

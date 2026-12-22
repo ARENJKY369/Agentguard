@@ -59,6 +59,14 @@ class ToolPermission(str, Enum):
     ADMIN = "admin"
     EXECUTE = "execute"
 
+    @classmethod
+    def from_string(cls, value: str) -> "ToolPermission":
+        """Create ToolPermission from string, case-insensitive."""
+        try:
+            return cls(value.lower())
+        except ValueError:
+            raise ValueError(f"Invalid tool permission: {value}")
+
 
 @dataclass
 class OperatorInfo:
@@ -163,6 +171,25 @@ class Endpoint:
     cors_origins: List[str] = field(default_factory=list)
     headers: Dict[str, str] = field(default_factory=dict)
 
+    def __post_init__(self):
+        """Validate and normalize endpoint after initialization."""
+        # Normalize transport to lowercase
+        self.transport = self.transport.lower()
+        # Validate URL
+        self._validate_url()
+
+    def _validate_url(self) -> None:
+        """Validate URL format and scheme."""
+        if not self.url or not self.url.strip():
+            raise ValueError("Endpoint URL cannot be empty")
+        parsed = urlparse(self.url)
+        if not parsed.scheme or not parsed.netloc:
+            raise ValueError(f"Invalid URL format: {self.url}")
+        # Reject dangerous schemes
+        dangerous_schemes = {"javascript", "data", "file", "vbscript"}
+        if parsed.scheme.lower() in dangerous_schemes:
+            raise ValueError(f"Dangerous URL scheme not allowed: {parsed.scheme}")
+
     def is_secure_transport(self) -> bool:
         """Check if endpoint uses secure transport."""
         return self.transport in ("https", "wss")
@@ -176,9 +203,11 @@ class Endpoint:
         return len(self.auth_schemes) > 0
 
     def host(self) -> str:
-        """Extract host from URL."""
+        """Extract host from URL (handles IPv6, auth, etc.)."""
         try:
-            return urlparse(self.url).netloc.split(":")[0]
+            parsed = urlparse(self.url)
+            # Use hostname attribute which properly handles IPv6 brackets and strips userinfo
+            return parsed.hostname or ""
         except Exception:
             return ""
 

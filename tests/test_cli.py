@@ -175,8 +175,8 @@ class TestMainIntegration:
         exit_code, stdout, stderr = self.run_cli(["audit-manifest", str(file_path)])
         assert exit_code == 0
         assert "Test Agent" in stdout
-        assert "Rules run: 8" in stdout
-        assert "Passed: 8" in stdout
+        assert "Rules run: 9" in stdout
+        assert "Passed: 9" in stdout
 
     def test_audit_manifest_with_findings(self, tmp_path):
         data = {
@@ -212,7 +212,7 @@ class TestMainIntegration:
         # Parse JSON output
         output_data = json.loads(stdout)
         assert output_data["profile"]["agent_id"] == "test-agent"
-        assert output_data["rules_run"] == 8
+        assert output_data["rules_run"] == 9
 
     def test_audit_manifest_severity_filter(self, tmp_path):
         data = {

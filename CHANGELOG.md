@@ -18,6 +18,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - 8 security rules (AG-001 through AG-008) covering TLS, identity, tool safety, CORS, prompt injection
 - Comprehensive test suite (138 tests, 100% passing)
 - CLI with `audit-manifest` command (JSON, SARIF, HTML output support)
+- AG-009: Missing Endpoints Declaration rule
+- UTF-8 BOM handling in local file parsing
+- File size limit (10MB) for local manifests
+- Depth-limited OpenAPI schema traversal (MAX_OPENAPI_DEPTH=50) for DoS prevention
+- IPv6 host parsing with proper URL parsing (urlparse().hostname)
+- Case-insensitive ToolPermission and transport normalization
+- URL validation in Endpoint (rejects javascript:, data:, file:, vbscript schemes)
+- IPv6 private IP detection (ULA fc00::/7, IPv4-mapped, documentation prefix)
 
 ### Fixed
 - OperatorInfo.missing_fields() no longer requires disclosure_url

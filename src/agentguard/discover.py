@@ -33,6 +33,8 @@ from .exceptions import DiscoveryError, ParseError
 DNS_TIMEOUT = 3.0
 HTTP_TIMEOUT = 5.0
 MAX_RESPONSE_SIZE = 10 * 1024 * 1024  # 10MB
+MAX_FILE_SIZE = 10 * 1024 * 1024  # 10MB for local files
+MAX_OPENAPI_DEPTH = 50  # Max recursion depth for OpenAPI schema traversal
 USER_AGENT = "AgentGuard/0.1.0 (+https://github.com/agentguard/agentguard)"
 
 # Private IP ranges to block (SSRF protection)
@@ -63,9 +65,26 @@ def is_private_ip(host: str) -> bool:
         for net in test_nets:
             if ip in net:
                 return False
+        # Documentation prefix (RFC 3849) - treat as public
+        if ip.version == 6:
+            doc_prefix = ipaddress.ip_network("2001:db8::/32")
+            if ip in doc_prefix:
+                return False
         # Check private ranges
         if ip.is_private or ip.is_loopback or ip.is_link_local:
             return True
+        # Additional IPv6 private ranges
+        if ip.version == 6:
+            # Unique Local Addresses (ULA) - fc00::/7 (includes fc00::/8 and fd00::/8)
+            ula = ipaddress.ip_network("fc00::/7")
+            if ip in ula:
+                return True
+            # IPv4-mapped IPv6 addresses (::ffff:0:0/96)
+            ipv4_mapped = ipaddress.ip_network("::ffff:0:0/96")
+            if ip in ipv4_mapped:
+                # Extract the embedded IPv4 and check if it's private
+                embedded_ipv4 = ipaddress.ip_address(str(ip).split(":")[-1])
+                return embedded_ipv4.is_private or embedded_ipv4.is_loopback or embedded_ipv4.is_link_local
         return False
     except ValueError:
         # Hostname - resolve and check
@@ -78,8 +97,23 @@ def is_private_ip(host: str) -> bool:
                 for net in test_nets:
                     if ip in net:
                         return False
+                # Documentation prefix (RFC 3849) - treat as public
+                if ip.version == 6:
+                    doc_prefix = ipaddress.ip_network("2001:db8::/32")
+                    if ip in doc_prefix:
+                        return False
                 if ip.is_private or ip.is_loopback or ip.is_link_local:
                     return True
+                # Additional IPv6 checks for resolved addresses
+                if ip.version == 6:
+                    ula = ipaddress.ip_network("fc00::/7")
+                    if ip in ula:
+                        return True
+                    ipv4_mapped = ipaddress.ip_network("::ffff:0:0/96")
+                    if ip in ipv4_mapped:
+                        embedded_ipv4 = ipaddress.ip_address(str(ip).split(":")[-1])
+                        if embedded_ipv4.is_private or embedded_ipv4.is_loopback or embedded_ipv4.is_link_local:
+                            return True
         except Exception:
             pass
     return False
@@ -268,7 +302,7 @@ def parse_agent_json(data: Dict[str, Any], source_uri: str) -> AgentProfile:
         perms = []
         for p in tool_data.get("permissions", []):
             try:
-                perms.append(ToolPermission(p))
+                perms.append(ToolPermission.from_string(p))
             except ValueError:
                 pass  # Ignore unknown permissions
 
@@ -332,10 +366,13 @@ def parse_mcp_manifest(data: Dict[str, Any], source_uri: str) -> AgentProfile:
     # Endpoints - MCP typically uses stdio or HTTP
     endpoints = []
     if "endpoint" in data:
-        endpoints.append(Endpoint(
-            url=data["endpoint"],
-            transport="https" if data["endpoint"].startswith("https") else "http",
-        ))
+        try:
+            endpoints.append(Endpoint(
+                url=data["endpoint"],
+                transport="https" if data["endpoint"].startswith("https") else "http",
+            ))
+        except ValueError as e:
+            raise ParseError(f"Invalid endpoint: {e}", format_type="mcp")
 
     # Tools from MCP
     tools = []
@@ -394,10 +431,13 @@ def parse_openapi_spec(data: Dict[str, Any], source_uri: str) -> AgentProfile:
     for server in data.get("servers", []):
         url = server.get("url", "")
         if url:
-            endpoints.append(Endpoint(
-                url=url,
-                transport="https" if url.startswith("https") else "http",
-            ))
+            try:
+                endpoints.append(Endpoint(
+                    url=url,
+                    transport="https" if url.startswith("https") else "http",
+                ))
+            except ValueError as e:
+                raise ParseError(f"Invalid server URL: {e}", format_type="openapi")
 
     # Extract operations as tools
     tools = []
@@ -423,22 +463,12 @@ def parse_openapi_spec(data: Dict[str, Any], source_uri: str) -> AgentProfile:
                 )
                 params.append(p)
 
-            # Request body
+            # Request body - with depth-limited schema traversal
             if "requestBody" in op:
                 content = op["requestBody"].get("content", {})
                 for media_type, media_obj in content.items():
                     schema = media_obj.get("schema", {})
-                    if schema.get("type") == "object":
-                        for prop_name, prop_schema in schema.get("properties", {}).items():
-                            p = ToolParameter(
-                                name=prop_name,
-                                type=prop_schema.get("type", "string"),
-                                description=prop_schema.get("description", ""),
-                                required=prop_name in schema.get("required", []),
-                                enum=prop_schema.get("enum"),
-                                format=prop_schema.get("format"),
-                            )
-                            params.append(p)
+                    params.extend(_extract_schema_properties(schema, max_depth=MAX_OPENAPI_DEPTH))
 
             # Determine permissions from method
             perms = [ToolPermission.READ]
@@ -471,6 +501,38 @@ def parse_openapi_spec(data: Dict[str, Any], source_uri: str) -> AgentProfile:
     return profile
 
 
+def _extract_schema_properties(schema: Dict[str, Any], current_depth: int = 0, max_depth: int = MAX_OPENAPI_DEPTH) -> List[ToolParameter]:
+    """Recursively extract properties from JSON schema with depth limiting to prevent DoS."""
+    if current_depth >= max_depth:
+        return []  # Stop traversal at max depth
+
+    params = []
+    if schema.get("type") == "object":
+        for prop_name, prop_schema in schema.get("properties", {}).items():
+            p = ToolParameter(
+                name=prop_name,
+                type=prop_schema.get("type", "string"),
+                description=prop_schema.get("description", ""),
+                required=prop_name in schema.get("required", []),
+                enum=prop_schema.get("enum"),
+                format=prop_schema.get("format"),
+            )
+            params.append(p)
+            # Recurse into nested objects
+            if prop_schema.get("type") == "object":
+                params.extend(_extract_schema_properties(prop_schema, current_depth + 1, max_depth))
+            # Handle array of objects
+            elif prop_schema.get("type") == "array":
+                items = prop_schema.get("items", {})
+                if items.get("type") == "object":
+                    params.extend(_extract_schema_properties(items, current_depth + 1, max_depth))
+    elif schema.get("type") == "array":
+        items = schema.get("items", {})
+        if items.get("type") == "object":
+            params.extend(_extract_schema_properties(items, current_depth + 1, max_depth))
+    return params
+
+
 def parse_fixture(data: Dict[str, Any], source_uri: str) -> AgentProfile:
     """Parse a test fixture (already in AgentProfile-compatible format)."""
     # Fixtures are expected to have the same structure as AgentProfile fields
@@ -485,13 +547,16 @@ def parse_fixture(data: Dict[str, Any], source_uri: str) -> AgentProfile:
 
     endpoints = []
     for ep_data in data.get("endpoints", []):
-        endpoints.append(Endpoint(
-            url=ep_data.get("url", ""),
-            transport=ep_data.get("transport", "https"),
-            auth_schemes=ep_data.get("auth_schemes", []),
-            cors_origins=ep_data.get("cors_origins", []),
-            headers=ep_data.get("headers", {}),
-        ))
+        try:
+            endpoints.append(Endpoint(
+                url=ep_data.get("url", ""),
+                transport=ep_data.get("transport", "https"),
+                auth_schemes=ep_data.get("auth_schemes", []),
+                cors_origins=ep_data.get("cors_origins", []),
+                headers=ep_data.get("headers", {}),
+            ))
+        except ValueError as e:
+            raise ParseError(f"Invalid endpoint: {e}", format_type="agent.json")
 
     tools = []
     for tool_data in data.get("tools", []):
@@ -509,7 +574,7 @@ def parse_fixture(data: Dict[str, Any], source_uri: str) -> AgentProfile:
         perms = []
         for p in tool_data.get("permissions", []):
             try:
-                perms.append(ToolPermission(p))
+                perms.append(ToolPermission.from_string(p))
             except ValueError:
                 pass
 
@@ -613,7 +678,19 @@ def discover_from_file(path: str) -> AgentProfile:
     if not p.exists():
         raise DiscoveryError(f"File not found: {path}", source=path)
 
-    content = p.read_text(encoding="utf-8")
+    # Check file size before reading
+    file_size = p.stat().st_size
+    if file_size > MAX_FILE_SIZE:
+        raise DiscoveryError(
+            f"File too large: {file_size} bytes (max {MAX_FILE_SIZE} bytes)",
+            source=path,
+        )
+
+    try:
+        content = p.read_text(encoding="utf-8-sig")  # Handles UTF-8 BOM automatically
+    except UnicodeDecodeError as e:
+        raise ParseError(f"Invalid UTF-8 in {path}: {e}", format_type="json")
+
     try:
         data = json.loads(content)
     except json.JSONDecodeError as e:
@@ -629,6 +706,9 @@ def discover_from_file(path: str) -> AgentProfile:
         fixture_keys = {"operator", "endpoints", "tools", "security"}
         if any(k in data for k in fixture_keys):
             return parse_fixture(data, f"file://{path}")
+        # Require version field explicitly
+        if "version" not in data:
+            raise ParseError("Missing required field: version", format_type="agent.json")
         return parse_agent_json(data, f"file://{path}")
     else:
         # Assume fixture format

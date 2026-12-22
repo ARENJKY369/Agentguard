@@ -36,8 +36,8 @@ class TestAuditor:
         auditor = create_auditor()
         result = auditor.audit(profile)
 
-        assert result.rules_run == 8
-        assert result.rules_passed == 8
+        assert result.rules_run == 9
+        assert result.rules_passed == 9
         assert result.rules_failed == 0
         assert len(result.findings) == 0
         assert result.highest_severity == Severity.INFO
@@ -58,7 +58,7 @@ class TestAuditor:
         auditor = create_auditor()
         result = auditor.audit(profile)
 
-        assert result.rules_run == 8
+        assert result.rules_run == 9
         assert result.rules_failed > 0
         assert len(result.findings) > 0
         assert result.has_critical is True
@@ -181,7 +181,7 @@ class TestCreateAuditor:
     def test_default_ruleset(self):
         auditor = create_auditor()
         assert auditor.ruleset is not None
-        assert len(auditor.ruleset.all()) == 8
+        assert len(auditor.ruleset.all()) == 9
 
     def test_custom_ruleset(self):
         custom_rules = get_initial_ruleset()[:2]  # Only first 2 rules

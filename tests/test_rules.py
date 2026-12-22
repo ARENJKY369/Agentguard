@@ -592,12 +592,12 @@ class TestCheckPromptInjection:
 class TestInitialRuleset:
     def test_eight_rules(self):
         rules = get_initial_ruleset()
-        assert len(rules) == 8
+        assert len(rules) == 9
 
     def test_rule_ids_sequential(self):
         rules = get_initial_ruleset()
         ids = [r.id for r in rules]
-        expected = [f"AG-{i:03d}" for i in range(1, 9)]
+        expected = [f"AG-{i:03d}" for i in range(1, 10)]
         assert ids == expected
 
     def test_all_rules_have_check_fn(self):
@@ -618,4 +618,4 @@ class TestInitialRuleset:
             assert len(rule.references) > 0
 
     def test_rules_in_INITIAL_RULES_list(self):
-        assert len(INITIAL_RULES) == 8
+        assert len(INITIAL_RULES) == 9
