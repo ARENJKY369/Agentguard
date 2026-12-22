@@ -14,9 +14,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - State tracking (STATE.md)
 - Review log (REVIEW_LOG.md)
 - This changelog (CHANGELOG.md)
-- Core package: `src/agentguard/` with models, exceptions, discover, rules, auditor, cli, scanner, storage, benchmark
+- Core package: `src/agentguard/` with models, exceptions, discover, rules, auditor, cli, scanner, storage, benchmark, report
 - 21 security rules (AG-001 through AG-021) covering TLS, identity, tool safety, CORS, prompt injection, SSRF, redirects, HSTS, cert validation, auth schemes, path traversal, oversized manifests, disclosure policy, encoded payloads, admin tools, XSS
-- Comprehensive test suite (169 tests, 100% passing)
+- Comprehensive test suite (177 tests, 100% passing)
 - CLI with `audit-manifest` command (JSON, SARIF, HTML output support)
 - CLI with `scan` command for live HTTP endpoint scanning
 - CLI with `history` command for scan history viewing
@@ -34,6 +34,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - SQLite scan history storage with WAL mode, parameterized queries, triggers
 - Self-proving benchmark harness with 20 agents (15 flawed + 5 hardened)
 - Benchmark recall/specificity measurement (100%/100% achieved)
+- Editorial HTML report generator with dark/light mode, severity filters, collapsible findings
+- XSS-safe report generation with zero external dependencies
+- CLI `--html` flag for `audit-manifest` and `scan` commands
 
 ### Fixed
 - OperatorInfo.missing_fields() no longer requires disclosure_url

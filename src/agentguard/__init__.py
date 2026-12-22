@@ -49,6 +49,11 @@ from .benchmark import (
     run_benchmark_cli,
 )
 
+from .report import (
+    generate_html_report,
+    write_html_report,
+)
+
 __all__ = [
     "AgentProfile",
     "OperatorInfo",
@@ -80,4 +85,6 @@ __all__ = [
     "run_benchmark",
     "print_benchmark_results",
     "run_benchmark_cli",
+    "generate_html_report",
+    "write_html_report",
 ]
