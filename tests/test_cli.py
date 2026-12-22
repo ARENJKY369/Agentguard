@@ -165,9 +165,10 @@ class TestMainIntegration:
             "agent_id": "test-agent",
             "name": "Test Agent",
             "version": "1.0.0",
-            "operator": {"name": "Acme", "email": "security@acme.com"},
-            "endpoints": [{"url": "https://api.example.com", "transport": "https"}],
+            "operator": {"name": "Acme", "email": "security@acme.com", "disclosure_url": "https://acme.com/security"},
+            "endpoints": [{"url": "https://api.example.com", "transport": "https", "auth_schemes": ["bearer"], "headers": {"strict-transport-security": "max-age=31536000"}}],
             "tools": [{"name": "read", "description": "Read data", "permissions": ["read"], "auth_required": True}],
+            "security": {"hsts_enabled": True},
         }
         file_path = tmp_path / "agent.json"
         file_path.write_text(json.dumps(data))
@@ -175,8 +176,8 @@ class TestMainIntegration:
         exit_code, stdout, stderr = self.run_cli(["audit-manifest", str(file_path)])
         assert exit_code == 0
         assert "Test Agent" in stdout
-        assert "Rules run: 9" in stdout
-        assert "Passed: 9" in stdout
+        assert "Rules run: 21" in stdout
+        assert "Passed: 21" in stdout
 
     def test_audit_manifest_with_findings(self, tmp_path):
         data = {
@@ -212,7 +213,7 @@ class TestMainIntegration:
         # Parse JSON output
         output_data = json.loads(stdout)
         assert output_data["profile"]["agent_id"] == "test-agent"
-        assert output_data["rules_run"] == 9
+        assert output_data["rules_run"] == 21
 
     def test_audit_manifest_severity_filter(self, tmp_path):
         data = {

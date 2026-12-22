@@ -27,17 +27,18 @@ class TestAuditor:
             agent_id="clean-agent",
             name="Clean Agent",
             version="1.0.0",
-            operator=OperatorInfo(name="Acme Corp", email="security@acme.com"),
-            endpoints=[Endpoint(url="https://api.example.com", transport="https", auth_schemes=["bearer"])],
+            operator=OperatorInfo(name="Acme Corp", email="security@acme.com", disclosure_url="https://acme.com/security"),
+            endpoints=[Endpoint(url="https://api.example.com", transport="https", auth_schemes=["bearer"], headers={"strict-transport-security": "max-age=31536000"})],
             tools=[
                 Tool(name="read_data", description="Read data", permissions=[ToolPermission.READ], auth_required=True)
             ],
+            security=SecurityMetadata(hsts_enabled=True),
         )
         auditor = create_auditor()
         result = auditor.audit(profile)
 
-        assert result.rules_run == 9
-        assert result.rules_passed == 9
+        assert result.rules_run == 21
+        assert result.rules_passed == 21
         assert result.rules_failed == 0
         assert len(result.findings) == 0
         assert result.highest_severity == Severity.INFO
@@ -58,7 +59,7 @@ class TestAuditor:
         auditor = create_auditor()
         result = auditor.audit(profile)
 
-        assert result.rules_run == 9
+        assert result.rules_run == 21
         assert result.rules_failed > 0
         assert len(result.findings) > 0
         assert result.has_critical is True
@@ -181,7 +182,7 @@ class TestCreateAuditor:
     def test_default_ruleset(self):
         auditor = create_auditor()
         assert auditor.ruleset is not None
-        assert len(auditor.ruleset.all()) == 9
+        assert len(auditor.ruleset.all()) == 21
 
     def test_custom_ruleset(self):
         custom_rules = get_initial_ruleset()[:2]  # Only first 2 rules

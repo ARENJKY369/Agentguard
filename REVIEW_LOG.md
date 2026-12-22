@@ -233,3 +233,33 @@ Each cycle records findings from Stage 3 (Adversarial Review) with severity tags
 - `test_adversarial_unknown_permissions.py`: Covers unknown permission detection
 - `test_adversarial_cors_subdomain.py`: Covers subdomain wildcard detection
 - `test_adversarial_cli_errors.py`: Covers user-friendly error messages
+
+---
+
+## Cycle 4 — Wave 2, Stage 2: Automated Verification Gate (Expanded Rule Set)
+*Date: 2026-12-22*
+
+### Test Results
+- **All 138 tests passing** (100% pass rate)
+- CLI `audit-manifest` command working end-to-end with 21 rules
+- JSON output functional
+- 21 security rules implemented and tested (AG-001 through AG-021)
+
+### New Rules Added (AG-010 through AG-021)
+- AG-010: SSRF Risk in Tool Parameter (HIGH)
+- AG-011: Open Redirect Risk (MEDIUM)
+- AG-012: Internal IP Exposure in Endpoint (MEDIUM)
+- AG-013: Missing HSTS Header (MEDIUM)
+- AG-014: Certificate Validation Disabled (HIGH)
+- AG-015: Weak Auth Scheme (API Key in Query) (MEDIUM)
+- AG-016: Tool Parameter Injection / Path Traversal (HIGH)
+- AG-017: Oversized Manifest (LOW)
+- AG-018: Missing Responsible Disclosure Policy (MEDIUM)
+- AG-019: Encoded Payloads in Tool Description (HIGH)
+- AG-020: Unauthenticated Admin/Privileged Tool (CRITICAL)
+- AG-021: Tool Output Not Sanitized / XSS Vector (HIGH)
+
+### No P0/P1 Issues Remaining
+
+### Next Stage
+Proceed to Wave 2 Commit #8: Live HTTP Scanner (`scanner.py`)
