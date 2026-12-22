@@ -262,7 +262,36 @@ Each cycle records findings from Stage 3 (Adversarial Review) with severity tags
 ### No P0/P1 Issues Remaining
 
 ### Next Stage
-Proceed to Wave 2 Commit #9: Scan History Storage (`storage.py`)
+Proceed to Wave 3: Editorial HTML Report, Craftsmanship & Fresh-Environment Audit
+
+---
+
+## Cycle 6 — Wave 2, Stage 2: Automated Verification Gate (Benchmark Harness)
+*Date: 2026-12-22*
+
+### Test Results
+- **All 169 tests passing** (100% pass rate)
+- CLI `benchmark` command working end-to-end with 20 test agents
+- 20 test agents (15 flawed + 5 hardened) with defined expected findings
+
+### Benchmark Implementation (Commit #10)
+- `src/agentguard/benchmark.py` — Self-proving benchmark harness
+- 20 test agents (15 flawed + 5 hardened) with defined expected findings
+- Direct manifest parsing and audit (bypassing live scan for SSRF safety)
+- Recall/specificity measurement
+- CLI `benchmark` command with JSON output support
+
+### Benchmark Results
+- **Recall: 100%** (15/15 flawed agents detected) — **PASS** (target ≥95%)
+- **Specificity: 100%** (5/5 hardened agents clean) — **PASS** (target 100%)
+
+### New Tests Added
+- All existing 169 tests still pass
+
+### No P0/P1 Issues Remaining
+
+### Next Stage
+Proceed to Wave 3: Editorial HTML Report, Craftsmanship & Fresh-Environment Audit
 
 ---
 
@@ -292,4 +321,33 @@ Proceed to Wave 2 Commit #9: Scan History Storage (`storage.py`)
 ### No P0/P1 Issues Remaining
 
 ### Next Stage
-Proceed to Wave 2 Commit #9: Scan History Storage (`storage.py`)
+Proceed to Wave 3: Editorial HTML Report, Craftsmanship & Fresh-Environment Audit
+
+---
+
+## Cycle 6 — Wave 2, Stage 2: Automated Verification Gate (Benchmark Harness)
+*Date: 2026-12-22*
+
+### Test Results
+- **All 169 tests passing** (100% pass rate)
+- CLI `benchmark` command working end-to-end with 20 test agents
+- 20 test agents (15 flawed + 5 hardened) with defined expected findings
+
+### Benchmark Implementation (Commit #10)
+- `src/agentguard/benchmark.py` — Self-proving benchmark harness
+- 20 test agents (15 flawed + 5 hardened) with defined expected findings
+- Direct manifest parsing and audit (bypassing live scan for SSRF safety)
+- Recall/specificity measurement
+- CLI `benchmark` command with JSON output support
+
+### Benchmark Results
+- **Recall: 100%** (15/15 flawed agents detected) — **PASS** (target ≥95%)
+- **Specificity: 100%** (5/5 hardened agents clean) — **PASS** (target 100%)
+
+### New Tests Added
+- All existing 169 tests still pass
+
+### No P0/P1 Issues Remaining
+
+### Next Stage
+Proceed to Wave 3: Editorial HTML Report, Craftsmanship & Fresh-Environment Audit

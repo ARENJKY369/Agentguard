@@ -254,10 +254,13 @@ class TestMainIntegration:
         assert exit_code == 1
         assert "Error:" in stderr
 
-    def test_benchmark_command_not_implemented(self):
+    def test_benchmark_command_works(self):
         exit_code, stdout, stderr = self.run_cli(["benchmark"])
-        assert exit_code == 0
-        assert "not yet implemented" in stderr
+        # Benchmark runs and may pass or fail based on recall/specificity
+        # It should at least run and output results
+        assert exit_code in (0, 1)
+        assert "AGENTGUARD BENCHMARK RESULTS" in stdout
+        assert "Total Agents:" in stdout
 
     def test_history_command_works(self):
         exit_code, stdout, stderr = self.run_cli(["history"])

@@ -25,6 +25,7 @@ from .scanner import (
 )
 from .exceptions import AgentGuardError, ScanError
 from .storage import get_storage, close_storage
+from .benchmark import run_benchmark_cli
 
 
 def create_parser() -> argparse.ArgumentParser:
@@ -407,8 +408,7 @@ def run_scan(args: argparse.Namespace) -> int:
 
 def run_benchmark(args: argparse.Namespace) -> int:
     """Run benchmark command."""
-    print("Benchmark not yet implemented (Wave 2)", file=sys.stderr)
-    return 0
+    return run_benchmark_cli(args)
 
 
 def run_history(args: argparse.Namespace) -> int:

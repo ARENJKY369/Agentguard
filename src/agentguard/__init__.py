@@ -40,6 +40,15 @@ from .storage import (
     close_storage,
 )
 
+from .benchmark import (
+    BenchmarkAgent,
+    BenchmarkResult,
+    BenchmarkSummary,
+    run_benchmark,
+    print_benchmark_results,
+    run_benchmark_cli,
+)
+
 __all__ = [
     "AgentProfile",
     "OperatorInfo",
@@ -65,4 +74,10 @@ __all__ = [
     "ScanHistoryStorage",
     "get_storage",
     "close_storage",
+    "BenchmarkAgent",
+    "BenchmarkResult",
+    "BenchmarkSummary",
+    "run_benchmark",
+    "print_benchmark_results",
+    "run_benchmark_cli",
 ]
