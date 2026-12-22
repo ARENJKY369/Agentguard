@@ -262,4 +262,34 @@ Each cycle records findings from Stage 3 (Adversarial Review) with severity tags
 ### No P0/P1 Issues Remaining
 
 ### Next Stage
-Proceed to Wave 2 Commit #8: Live HTTP Scanner (`scanner.py`)
+Proceed to Wave 2 Commit #9: Scan History Storage (`storage.py`)
+
+---
+
+## Cycle 5 — Wave 2, Stage 2: Automated Verification Gate (Live HTTP Scanner)
+*Date: 2026-12-22*
+
+### Test Results
+- **All 155 tests passing** (100% pass rate)
+- CLI `scan` command working end-to-end with live HTTP scanning
+- 17 new scanner tests added (total 155 tests)
+
+### Scanner Implementation (Commit #8)
+- `src/agentguard/scanner.py` — Live HTTP endpoint scanner
+- Strict timeouts (connect=5s, read=10s)
+- SSRF protection (block private IPs, localhost, IPv6 ULA, IPv4-mapped)
+- Max response size limit (10MB)
+- TLS certificate validation with TLSv1.2+
+- CORS header analysis
+- Security header analysis (HSTS, CSP, X-Frame-Options, etc.)
+- Redirect chain tracking
+- CLI `scan` command integration
+- Profile enhancement with live scan data
+
+### New Tests Added
+- 17 scanner tests (ScanResult, CORS/security header parsing, SSRF blocking, SSL context, mock HTTP responses)
+
+### No P0/P1 Issues Remaining
+
+### Next Stage
+Proceed to Wave 2 Commit #9: Scan History Storage (`storage.py`)

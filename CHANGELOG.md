@@ -14,11 +14,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - State tracking (STATE.md)
 - Review log (REVIEW_LOG.md)
 - This changelog (CHANGELOG.md)
-- Core package: `src/agentguard/` with models, exceptions, discover, rules, auditor, cli
-- 8 security rules (AG-001 through AG-008) covering TLS, identity, tool safety, CORS, prompt injection
-- Comprehensive test suite (138 tests, 100% passing)
+- Core package: `src/agentguard/` with models, exceptions, discover, rules, auditor, cli, scanner
+- 21 security rules (AG-001 through AG-021) covering TLS, identity, tool safety, CORS, prompt injection, SSRF, redirects, HSTS, cert validation, auth schemes, path traversal, oversized manifests, disclosure policy, encoded payloads, admin tools, XSS
+- Comprehensive test suite (155 tests, 100% passing)
 - CLI with `audit-manifest` command (JSON, SARIF, HTML output support)
+- CLI with `scan` command for live HTTP endpoint scanning
 - AG-009: Missing Endpoints Declaration rule
+- AG-010 through AG-021: 12 additional security rules
 - UTF-8 BOM handling in local file parsing
 - File size limit (10MB) for local manifests
 - Depth-limited OpenAPI schema traversal (MAX_OPENAPI_DEPTH=50) for DoS prevention
@@ -26,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Case-insensitive ToolPermission and transport normalization
 - URL validation in Endpoint (rejects javascript:, data:, file:, vbscript schemes)
 - IPv6 private IP detection (ULA fc00::/7, IPv4-mapped, documentation prefix)
+- Live HTTP scanner with strict timeouts, SSRF protection, TLS validation, CORS/header analysis
 
 ### Fixed
 - OperatorInfo.missing_fields() no longer requires disclosure_url
