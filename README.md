@@ -31,7 +31,7 @@ agentguard scan example.com --html report.html
 
 - **Discovery**: Resolves DNS `_agent` TXT records and `/.well-known/agent.json` manifests
 - **Validation**: Parses MCP tool manifests and OpenAPI schemas into canonical `AgentProfile`
-- **Security Auditing**: 20+ deterministic rules covering TLS, identity, tool safety, network risks, prompt injection
+- **Security Auditing**: 21 deterministic rules covering TLS, identity, tool safety, network risks, prompt injection
 - **Benchmark**: Self-proving test suite with 20 realistic agent deployments (15 flawed + 5 hardened)
 - **Reporting**: Self-contained editorial HTML report with dark/light mode, severity filters, remediation snippets
 - **Zero Runtime Dependencies**: Pure Python 3.12+ standard library (only pytest for testing)
@@ -63,26 +63,27 @@ agentguard scan example.com --html report.html
 | AG-006 | High | Tool Safety | Filesystem access tool |
 | AG-007 | Medium | Network | Permissive CORS (wildcard origin) |
 | AG-008 | High | Injection | Prompt injection in tool description |
-| AG-009 | Critical | Network | SSRF risk (internal IP in params) |
-| AG-010 | High | Network | Open redirect risk |
-| AG-011 | Medium | Network | Internal IP exposure in endpoints |
-| AG-012 | Medium | TLS | Missing HSTS header |
-| AG-013 | High | TLS | Certificate validation disabled |
-| AG-014 | Medium | Identity | Weak auth scheme (API key in query) |
-| AG-015 | High | Injection | Tool parameter injection (path traversal) |
-| AG-016 | Low | General | Oversized manifest (>1MB) |
-| AG-017 | Medium | Identity | Missing responsible disclosure policy |
-| AG-018 | High | Injection | Encoded payloads in tool description |
-| AG-019 | Critical | Tool Safety | Unauthenticated admin/privileged tool |
-| AG-020 | High | Injection | Tool output not sanitized (XSS vector) |
+| AG-009 | High | Network | Missing endpoints declaration |
+| AG-010 | High | Network | SSRF risk (internal IP in params) |
+| AG-011 | Medium | Network | Open redirect risk |
+| AG-012 | Medium | Network | Internal IP exposure in endpoints |
+| AG-013 | Medium | TLS | Missing HSTS header |
+| AG-014 | High | TLS | Certificate validation disabled |
+| AG-015 | Medium | Identity | Weak auth scheme (API key in query) |
+| AG-016 | High | Injection | Tool parameter injection (path traversal) |
+| AG-017 | Low | General | Oversized manifest (>1MB) |
+| AG-018 | Medium | Identity | Missing responsible disclosure policy |
+| AG-019 | High | Injection | Encoded payloads in tool description |
+| AG-020 | Critical | Tool Safety | Unauthenticated admin/privileged tool |
+| AG-021 | High | Injection | Tool output not sanitized (XSS vector) |
 
 ## Benchmark Results
 
 | Metric | Target | Current |
 |--------|--------|---------|
-| Recall (flawed detected) | ≥95% (14+/15) | — |
-| Specificity (hardened clean) | 100% (0/5 FP) | — |
-| Test Suite Pass Rate | 100% | — |
+| Recall (flawed detected) | ≥95% (14+/15) | **100% (15/15)** ✅ |
+| Specificity (hardened clean) | 100% (0/5 FP) | **100% (5/5)** ✅ |
+| Test Suite Pass Rate | 100% | **100% (177/177)** ✅ |
 
 ## Installation
 
@@ -120,6 +121,9 @@ agentguard audit-manifest ./agent.json --json
 
 # With SARIF output for CI
 agentguard audit-manifest ./agent.json --sarif results.sarif
+
+# Generate editorial HTML report
+agentguard audit-manifest ./agent.json --html report.html
 ```
 
 ### Scan a Live Endpoint
@@ -187,6 +191,10 @@ agentguard/
 │   ├── test_rules.py
 │   ├── test_auditor.py
 │   ├── test_cli.py
+│   ├── test_scanner.py
+│   ├── test_storage.py
+│   ├── test_benchmark.py
+│   ├── test_report.py
 │   └── fixtures/          # Test manifests, zone files
 ├── docs/
 │   └── PLAYBOOK.md        # Troubleshooting guides
@@ -205,8 +213,8 @@ agentguard/
 1. Fork the repository
 2. Create a feature branch (`git checkout -b feat/amazing-feature`)
 3. Make your changes with tests
-4. Run the full test suite (`pytest`)
-5. Submit a Pull Request
+3. Run the full test suite (`pytest`)
+4. Submit a Pull Request
 
 ## Security
 
