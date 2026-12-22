@@ -180,7 +180,7 @@ class TestScanEndpoint:
         
         assert result.success is False
         # Either blocked by SSRF protection or connection refused (no server running)
-        assert "private/internal IP" in result.error or "Connection refused" in result.error or "Connection reset" in result.error
+        assert "private/internal IP" in result.error or "Connection refused" in result.error or "Connection reset" in result.error or "10061" in result.error or "actively refused" in result.error
 
 
 class TestScanAgentEndpoints:
