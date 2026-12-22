@@ -24,6 +24,7 @@ from .scanner import (
     ScanResult,
 )
 from .exceptions import AgentGuardError, ScanError
+from .storage import get_storage, close_storage
 
 
 def create_parser() -> argparse.ArgumentParser:
@@ -377,8 +378,27 @@ def run_scan(args: argparse.Namespace) -> int:
         print(format_findings_text(filtered_findings, args.verbose))
 
     if args.save:
-        # TODO: Implement history storage (Wave 2)
-        print("Note: --save not yet implemented (Wave 2)", file=sys.stderr)
+        try:
+            storage = get_storage()
+            import time
+            start_time = time.time()
+            # We need to measure scan duration - use a rough estimate
+            storage.save_scan(
+                target_uri=target,
+                target_type="url" if target.startswith(("http://", "https://")) else "domain",
+                profile=enhanced_profile,
+                scan_results=scan_results,
+                rules_run=result.rules_run,
+                rules_passed=result.rules_passed,
+                rules_failed=result.rules_failed,
+                findings=result.findings,
+                scan_duration_ms=None,  # Could track actual duration
+            )
+            print("Scan saved to history database", file=sys.stderr)
+        except Exception as e:
+            print(f"Warning: Failed to save scan to history: {e}", file=sys.stderr)
+        finally:
+            close_storage()
 
     if any(f.severity in (Severity.CRITICAL, Severity.HIGH) for f in filtered_findings):
         return 1
@@ -393,8 +413,40 @@ def run_benchmark(args: argparse.Namespace) -> int:
 
 def run_history(args: argparse.Namespace) -> int:
     """Run history command."""
-    print("History not yet implemented (Wave 2)", file=sys.stderr)
-    return 0
+    try:
+        storage = get_storage()
+        
+        if args.json:
+            stats = storage.get_scan_stats()
+            stats["scans"] = storage.list_scans(limit=args.limit)
+            write_json_output(stats)
+        else:
+            stats = storage.get_scan_stats()
+            print(f"Total Scans: {stats['total_scans']}")
+            print(f"Total Targets: {stats['total_targets']}")
+            print()
+            print("Scans by Severity:")
+            for severity, count in stats["scans_by_severity"].items():
+                print(f"  {severity.upper()}: {count}")
+            print()
+            print("Findings by Severity:")
+            for severity, count in stats["findings_by_severity"].items():
+                print(f"  {severity.upper()}: {count}")
+            print()
+            print("Top Rules Triggered:")
+            for rule in stats["top_rules"]:
+                print(f"  {rule['rule_id']} ({rule['rule_name']}): {rule['count']}")
+            print()
+            print(f"Recent Scans (last {min(args.limit, len(stats['recent_scans']))}):")
+            for scan in stats["recent_scans"][:args.limit]:
+                print(f"  {scan['scan_timestamp']} | {scan['target_uri']} | {scan['agent_name']} | {scan['highest_severity'].upper()} | Failed: {scan['rules_failed']}")
+        
+        return 0
+    except Exception as e:
+        print(f"Error: {e}", file=sys.stderr)
+        return 1
+    finally:
+        close_storage()
 
 
 def main(argv: Optional[List[str]] = None) -> int:

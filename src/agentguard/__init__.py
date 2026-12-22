@@ -34,6 +34,12 @@ from .scanner import (
     create_profile_from_scan,
 )
 
+from .storage import (
+    ScanHistoryStorage,
+    get_storage,
+    close_storage,
+)
+
 __all__ = [
     "AgentProfile",
     "OperatorInfo",
@@ -56,4 +62,7 @@ __all__ = [
     "scan_agent_endpoints",
     "discover_and_scan",
     "create_profile_from_scan",
+    "ScanHistoryStorage",
+    "get_storage",
+    "close_storage",
 ]

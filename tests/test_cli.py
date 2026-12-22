@@ -259,10 +259,11 @@ class TestMainIntegration:
         assert exit_code == 0
         assert "not yet implemented" in stderr
 
-    def test_history_command_not_implemented(self):
+    def test_history_command_works(self):
         exit_code, stdout, stderr = self.run_cli(["history"])
         assert exit_code == 0
-        assert "not yet implemented" in stderr
+        assert "Total Scans:" in stdout
+        assert "Total Targets:" in stdout
 
 
 class TestCLIExitCodes:
